@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keno Game</title>
+<style>
+body { font-family: 'Arial', sans-serif; text-align: center; margin: 0; padding: 0; background: linear-gradient(135deg, #89f7fe, #66a6ff); min-height: 100vh;}
+h1 { color: #fff; margin-top: 20px; }
+
+/* SignIn */
+#signin { display: none; background: rgba(255,255,255,0.95); padding: 30px; border-radius: 20px; margin: 40px auto; width: 90%; max-width: 400px; box-shadow: 0 12px 25px rgba(0,0,0,0.3);}
+input { padding: 15px; font-size: 18px; width: 80%; border-radius: 12px; border: 1px solid #ccc; margin-bottom: 20px; transition: 0.3s;}
+input:focus { border-color: #6a82fb; box-shadow: 0 0 10px rgba(106,130,251,0.5); outline: none;}
+button { padding: 12px 25px; font-size: 18px; border-radius: 15px; border: none; cursor: pointer; background: linear-gradient(135deg, #6a82fb, #fc5c7d); color: white; margin: 10px; transition: 0.4s; box-shadow: 0 6px 15px rgba(0,0,0,0.2);}
+button:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0,0,0,0.25);}
+
+/* Menu */
+#menu { display: none; background: rgba(255,255,255,0.95); padding: 30px; border-radius: 20px; margin: 40px auto; max-width: 400px; box-shadow: 0 12px 25px rgba(0,0,0,0.3);}
+.menuHeader { display: flex; justify-content: space-between; font-size: 18px; font-weight: bold; }
+.menuGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+.menuCard { background: white; border-radius: 15px; padding: 20px; text-align: center; cursor: pointer; font-size: 16px; font-weight: bold; box-shadow: 0 6px 15px rgba(0,0,0,0.2); transition: 0.3s; }
+.menuCard:hover { transform: translateY(-5px); box-shadow: 0 12px 25px rgba(0,0,0,0.3);}
+
+/* Shop */
+#shopDiv { display: none; background: rgba(255,255,255,0.95); padding: 30px; border-radius: 20px; margin: 40px auto; max-width: 400px; box-shadow: 0 12px 25px rgba(0,0,0,0.3);}
+.shopGrid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.shopItem { background: #ffeaa7; border-radius: 12px; padding: 15px; font-weight: bold; cursor: pointer; transition: 0.3s;}
+.shopItem:hover { transform: translateY(-2px); background: #fdcb6e; }
+
+/* Leaderboard */
+#leaderDiv { display: none; background: rgba(255,255,255,0.95); padding: 20px; border-radius: 20px; margin: 40px auto; max-width: 400px; box-shadow: 0 12px 25px rgba(0,0,0,0.3);}
+.leaderItem { padding: 10px; border-bottom: 1px solid #ccc; font-weight: bold; }
+
+/* Settings */
+#settingsDiv { display: none; background: rgba(255,255,255,0.95); padding: 30px; border-radius: 20px; margin: 40px auto; max-width: 400px; box-shadow: 0 12px 25px rgba(0,0,0,0.3);}
+#settingsDiv .menuGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+
+/* Game */
+#game { display: none; background: rgba(255,255,255,0.95); padding: 20px; border-radius: 20px; margin: 40px auto; max-width: 460px; box-shadow: 0 12px 25px rgba(0,0,0,0.3);}
+#kenoTableWrapper { display: grid; grid-template-rows: auto auto; gap: 15px; justify-items: center; position: relative; }
+#kenoTableTop, #kenoTableBottom { display: grid; grid-gap: 5px; justify-content: center;}
+.cell { width: 28px; height: 28px; line-height: 28px; border: 2px solid #333; cursor: pointer; user-select: none; border-radius: 6px; background: #fff; font-weight: bold; transition: 0.3s; font-size: 13px;}
+.cell.selected { background: yellow; }
+.cell.winner { background: green; color: white; }
+
+#jackpotDisplay { font-size: 18px; font-weight: bold; color: #d60000; }
+
+#coinsDisplay { font-size: 18px; font-weight: bold; margin: 10px 0; }
+#message { font-weight: bold; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<h1>Keno Game</h1>
+
+<!-- SIGN IN -->
+<div id="signin">
+  <h2>Sign In</h2>
+  <input type="text" id="username" placeholder="Fut emrin">
+  <button onclick="signIn()">Sign In</button>
+</div>
+
+<!-- MENU -->
+<div id="menu">
+  <div class="menuHeader">
+    <span id="userDisplay"></span>
+    <span id="menuCoins">$100</span>
+  </div>
+  <div class="menuGrid">
+    <div class="menuCard" onclick="startGame()">🎲 Play</div>
+    <div class="menuCard" onclick="openShop()">🛒 Shop</div>
+    <div class="menuCard" onclick="openLeaderboard()">🏆 Leaderboard</div>
+    <div class="menuCard" onclick="openSettings()">⚙️ Settings</div>
+  </div>
+</div>
+
+<!-- SHOP -->
+<div id="shopDiv">
+  <h2>Shop</h2>
+  <div class="shopGrid">
+    <div class="shopItem" onclick="buyItem('Super Bet',50)">Super Bet - $50</div>
+    <div class="shopItem" onclick="buyItem('Double Coins',100)">Double Coins - $100</div>
+    <div class="shopItem" onclick="closeShop()">❌ Back</div>
+  </div>
+</div>
+
+<!-- LEADERBOARD -->
+<div id="leaderDiv">
+  <h2>Leaderboard</h2>
+  <div id="leaderList"></div>
+  <button onclick="closeLeaderboard()">❌ Back</button>
+</div>
+
+<!-- SETTINGS -->
+<div id="settingsDiv">
+  <h2>Settings</h2>
+  <div class="menuGrid">
+    <div class="menuCard" onclick="resetCoins()">💰 Reset Coins</div>
+    <div class="menuCard" onclick="accountInfo()">👤 Account Info</div>
+    <div class="menuCard" onclick="closeSettings()">❌ Back</div>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game">
+  <p id="coinsDisplay">$100</p>
+  
+  <!-- BET SELECTOR -->
+  <p>Zgjidh bet: 
+    <select id="betSelect" onchange="updateBet()">
+      <option value="5">$5</option>
+      <option value="10" selected>$10</option>
+      <option value="20">$20</option>
+      <option value="50">$50</option>
+    </select>
+  </p>
+
+  <div id="kenoTableWrapper">
+    <div id="kenoTableTop"></div>
+    <div id="jackpotDisplay">💰 JACKPOT: $100,000</div>
+    <div id="kenoTableBottom"></div>
+  </div>
+  <button onclick="drawNumbers()">Start</button>
+  <button onclick="resetGame()">Reset</button>
+  <button onclick="exitGame()">Exit</button>
+  <p id="message"></p>
+</div>
+
+<script>
+let username = "";
+let coins = 100;
+let selectedNumbers = [];
+let winningNumbers = [];
+
+const totalNumbers = 80;
+const drawCount = 20;
+const maxSelect = 10; // Maksimumi 10 numra
+const jackpotPrize = 100000;
+let currentBet = 10;
+
+const signinDiv = document.getElementById("signin");
+const menuDiv = document.getElementById("menu");
+const shopDiv = document.getElementById("shopDiv");
+const leaderDiv = document.getElementById("leaderDiv");
+const settingsDiv = document.getElementById("settingsDiv");
+const gameDiv = document.getElementById("game");
+const tableTop = document.getElementById("kenoTableTop");
+const tableBottom = document.getElementById("kenoTableBottom");
+const userDisplay = document.getElementById("userDisplay");
+const menuCoins = document.getElementById("menuCoins");
+const coinsDisplayEl = document.getElementById("coinsDisplay");
+const message = document.getElementById("message");
+
+// SHOW SIGN IN
+signinDiv.style.display="block";
+
+// SIGN IN
+function signIn(){
+  const name = document.getElementById("username").value.trim();
+  if(name==""){ alert("Fut emrin!"); return; }
+  username = name;
+
+  let saved = localStorage.getItem("keno_" + username);
+  if(saved){
+    let data = JSON.parse(saved);
+    coins = data.coins;
+  } else {
+    coins = 100;
+  }
+
+  signinDiv.style.display = "none";
+  menuDiv.style.display = "block";
+  userDisplay.textContent = username;
+  updateCoins();
+}
+
+// UPDATE BET
+function updateBet(){
+  const sel = document.getElementById("betSelect");
+  currentBet = parseInt(sel.value);
+}
+
+// START GAME
+function startGame(){
+  menuDiv.style.display="none";
+  gameDiv.style.display="block";
+  updateCoins();
+  if(tableTop.children.length===0 && tableBottom.children.length===0){
+    for(let i=1;i<=totalNumbers;i++){
+      const cell=document.createElement("div");
+      cell.classList.add("cell");
+      cell.textContent=i;
+      cell.onclick=()=>selectNumber(i,cell);
+      if(i <= totalNumbers/2) tableTop.appendChild(cell);
+      else tableBottom.appendChild(cell);
+    }
+  }
+  resizeTable();
+}
+
+// SELECT NUMBERS
+function selectNumber(num,cell){
+  if(selectedNumbers.includes(num)){
+    selectedNumbers = selectedNumbers.filter(n=>n!==num);
+    cell.classList.remove("selected");
+  } else {
+    if(selectedNumbers.length>=maxSelect){ alert(`Mund të zgjedhësh vetëm ${maxSelect} numra!`); return; }
+    selectedNumbers.push(num);
+    cell.classList.add("selected");
+  }
+}
+
+// DRAW NUMBERS
+function drawNumbers(){
+  if(selectedNumbers.length===0) return alert("Zgjidh numrat për të luajtur!");
+  if(coins < currentBet) return alert("Nuk ke coins!");
+  coins -= currentBet;
+
+  winningNumbers=[];
+  while(winningNumbers.length<drawCount){
+    let r=Math.floor(Math.random()*totalNumbers)+1;
+    if(!winningNumbers.includes(r)) winningNumbers.push(r);
+  }
+
+  document.querySelectorAll(".cell").forEach(c=>{
+    const n=parseInt(c.textContent);
+    if(winningNumbers.includes(n)) c.classList.add("winner");
+    else c.classList.remove("winner");
+  });
+
+  let hits = selectedNumbers.filter(n=>winningNumbers.includes(n));
+  coins += hits.length * currentBet * 2;
+  updateCoins();
+  message.textContent=`Përputhje: ${hits.length} | Numrat: ${hits.join(", ")}`;
+  tryJackpot();
+}
+
+// JACKPOT
+function tryJackpot(){
+  if(Math.floor(Math.random()*200)+1===1){
+    coins+=jackpotPrize;
+    updateCoins();
+    alert("🎉 JACKPOT!!! Fitove $100,000! 🎉");
+  }
+}
+
+// RESET GAME
+function resetGame(){
+  selectedNumbers=[];
+  winningNumbers=[];
+  document.querySelectorAll(".cell").forEach(c=>c.classList.remove("selected","winner"));
+  message.textContent="";
+}
+
+// EXIT GAME
+function exitGame(){
+  gameDiv.style.display="none";
+  menuDiv.style.display="block";
+  resetGame();
+}
+
+// UPDATE COINS
+function updateCoins(){
+  coinsDisplayEl.textContent="$"+coins;
+  menuCoins.textContent="$"+coins;
+  saveLocal();
+}
+
+// SAVE LOCAL
+function saveLocal(){
+  if(username=="") return;
+  localStorage.setItem("keno_"+username,JSON.stringify({coins:coins}));
+}
+
+// SHOP
+function openShop(){ menuDiv.style.display="none"; shopDiv.style.display="block"; }
+function closeShop(){ shopDiv.style.display="none"; menuDiv.style.display="block"; }
+function buyItem(item,cost){
+  if(coins<cost){ alert("Nuk ke coins!"); return; }
+  coins-=cost;
+  alert(`Blerje e suksesshme: ${item} për $${cost}`);
+  updateCoins();
+}
+
+// LEADERBOARD
+function openLeaderboard(){ menuDiv.style.display="none"; leaderDiv.style.display="block"; renderLeaderboard(); }
+function closeLeaderboard(){ leaderDiv.style.display="none"; menuDiv.style.display="block"; }
+function renderLeaderboard(){
+  const list=document.getElementById("leaderList");
+  list.innerHTML="";
+  let users=[];
+  for(let i=0;i<localStorage.length;i++){
+    let key=localStorage.key(i);
+    if(key.startsWith("keno_")){
+      let data=JSON.parse(localStorage.getItem(key));
+      users.push({name:key.replace("keno_",""),total:data.coins});
+    }
+  }
+  users.sort((a,b)=>b.total-a.total);
+  users.slice(0,5).forEach((u,i)=>{
+    let div=document.createElement("div");
+    div.classList.add("leaderItem");
+    div.textContent=`${i+1}. ${u.name} - $${u.total}`;
+    list.appendChild(div);
+  });
+}
+
+// SETTINGS
+function openSettings(){ menuDiv.style.display="none"; settingsDiv.style.display="block"; }
+function closeSettings(){ settingsDiv.style.display="none"; menuDiv.style.display="block"; }
+function resetCoins(){ if(confirm("Rikthe në $100?")){ coins=100; updateCoins(); } }
+function accountInfo(){ alert(`User: ${username}\nCoins: $${coins}`); }
+
+// AUTO RESIZE
+function resizeTable(){
+  let w=window.innerWidth;
+  let cols=10;
+  if(w>600) cols=16;
+  tableTop.style.gridTemplateColumns=`repeat(${cols},28px)`;
+  tableBottom.style.gridTemplateColumns=`repeat(${cols},28px)`;
+}
+window.addEventListener("resize",resizeTable);
+window.addEventListener("orientationchange",resizeTable);
+</script>
+
+</body>
+</html>
